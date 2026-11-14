@@ -1,0 +1,4 @@
+# Anonymous TLS clients (the card). Each client may use its own Azure-style topic tree,
+# plus read the wildcard command subscription the card makes: devices/+/messages/devicebound/#
+topic read devices/+/messages/devicebound/#
+pattern readwrite devices/%c/#

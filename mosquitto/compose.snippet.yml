@@ -1,0 +1,11 @@
+# Add under `services:` in the same compose file as Home Assistant.
+# HA then reaches the broker as host `mosquitto`, port 1883 (shared default compose network).
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - 8883:8883   # TLS, for the EB-Connect card
+      - 1883:1883   # plain MQTT with password (HA, Shelly etc.). Drop this line if only HA uses it.
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data

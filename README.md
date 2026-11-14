@@ -1,112 +1,57 @@
-# Home Assistant Ebeco MQTT
+# Ebeco EB-Connect: local MQTT instead of the cloud
 
-Control your [Ebeco](https://www.ebeco.com/) thermostats from Home Assistant locally using MQTT.  
-This custom integration allows you to bypass the cloud by communicating directly with the EB-Connect WiFi module.
+Make the **Ebeco EB-Connect WiFi card** (in EB500 floor-heating thermostats) talk to your own MQTT
+broker instead of Ebeco's Azure IoT Hub, and control it from Home Assistant.
 
----
+How it works: the card's own firmware is kept. Three small edits on a copy of it:
+1. **NVS**: the MQTT host in the Azure connection string points to your broker (optionally new WiFi).
+2. **App**: your broker's self-signed certificate is added to the trusted CA list; checksum and hash fixed.
+3. **otadata**: the patched app goes into the empty second OTA slot and is selected; the stock app stays
+   in the first slot for rollback.
 
-## Features
+Then Mosquitto (TLS on 8883) and the **Ebeco MQTT** Home Assistant integration (included, installable
+through HACS / the marketplace) do the rest.
 
-This integration provides:
-- Floor temperature sensor
-- A thermostat entity for setting the target temperature
+## Status
 
-**Note:** For advanced configuration (schedules, sensor settings, etc.), you must use the Ebeco mobile app or adjust settings physically via the thermostat.
+| Part | State |
+|------|-------|
+| Backup, patching, writing the card | works (card fw `ebeco-esp` 1.15, EB500 host 2.28) |
+| Card connects to Mosquitto over TLS | works |
+| Commands to the card / replies | works (`azureStatReq`, `wdStatReq`) |
+| Thermostat status (`regulatorStatus`) into the HA entity | not verified yet: the heater was still in startup mode |
 
----
+## Contents
 
-## Installation
+| Path | What |
+|------|------|
+| [docs/howto.md](docs/howto.md) | step by step, from soldering to Home Assistant |
+| [docs/hardware.md](docs/hardware.md) | breakout, pin map, photos, serial quirks |
+| [docs/firmware-notes.md](docs/firmware-notes.md) | flash layout, MQTT topics, commands (and the ones never to send) |
+| `scripts/` | read-only dump, image/NVS/otadata patchers, writer (with MD5 verification) |
+| `mosquitto/` | broker config, ACL, compose snippet |
+| `custom_components/ebeco_mqtt/` + `hacs.json` | the Home Assistant integration (HACS installable) |
 
-To use this integration, your EB-Connect WiFi module must be modified to connect to your own MQTT broker instead of the default Azure IoT Hub.
+## Install the integration (HACS / marketplace)
 
-The module trusts DigiCert Global Root G2. If your MQTT broker already uses a certificate signed by this CA, you can skip steps 7–10.
+Custom repository: this repo's URL, type **Integration**, then add **Ebeco MQTT** with the card's
+DeviceId as serial (format `AA-BB-CC-DD-EE-FF`). Needs the MQTT integration set up first.
 
-> ⚠️ **Warning**: This process involves modifying firmware on the device and may void warranties or cause bricking if done incorrectly. Proceed at your own risk.
+## Credits
 
-### Required Tools
+- [lucasdrufva/home_assistant_ebeco_mqtt](https://github.com/lucasdrufva/home_assistant_ebeco_mqtt)
+  (MIT, © 2025 Lucas Drufva): the original method (connection string + certificate bundle patch) and the
+  Home Assistant integration. `custom_components/ebeco_mqtt/` is copied **unchanged** from upstream commit
+  `78bc6c0` (2025-06-13); only `hacs.json` was added here. Its license is in
+  `custom_components/ebeco_mqtt/LICENSE`.
+- The scripts here are a rewrite for a flaky serial link and an all-Python flow (no esptool fork, no
+  esp32knife); `patch_fw.py` does the same job as upstream's `patch_cert_bundle.py` + image repair.
 
-- ESP32-compatible programmer (e.g., USB-to-Serial adapter)
-- Python tools: `esptool`, `esp32knife.py`, `parttool.py`, `otatool.py`, `nvs_partition_gen.py`
-- Root certificate bundle that has signed your MQTT broker (`ca.pem`)
+## Disclaimer
 
----
+Not affiliated with Ebeco. Modifying the card voids the warranty and can brick it. The flash backup
+contains the card's secret device key: keep it private, never commit it.
 
-### Step-by-Step: Modify EB-Connect WiFi Module
+## License
 
-1. **Connect Programmer to ESP32**
-   - Attach your USB-to-Serial adapter to the EB-Connect module’s UART pins.
-
-2. **Dump the flash:**
-   ```bash
-   esptool.py -p [SERIAL_PORT] -b 1156200 read_flash 0 0x400000 flash.bin
-   ```
-
-3. **Analyze flash contents:**
-
-   ```bash
-   esp32knife.py --chip=esp32 load_from_file ./flash.bin
-   ```
-
-4. **Modify MQTT connection string:**
-
-   ```bash
-   cp parsed/part.0.nvs.cvs nvs.csv
-   # Edit `nvs.csv` in a text editor and replace the hostname in `connstring` with your own MQTT broker's hostname.
-   ```
-
-5. **Regenerate the NVS partition:**
-
-   ```bash
-   nvs_partition_gen.py nvs.csv nvs_patched.bin 16384
-   ```
-
-   > ⚠️ `16384` is the NVS partition size — verify this in the partition table output from `esp32knife`.
-
-6. **Write the patched NVS partition to flash:**
-
-   ```bash
-   parttool.py --port [SERIAL_PORT] write_partition --partition-name=nvs --input nvs_patched.bin
-   ```
-
-7. **Patch root certificates:**
-
-   ```bash
-   ./patch_cert_bundle.py --input parsed/part.3.ota_0 --certs ca.pem --output ota_0_patched.bin --index 0,1
-   ```
-
-8. **Fix image headers:**
-
-    Using a custom fork of [esptool](https://github.com/lucasdrufva/esptool)
-
-   ```bash
-   esptool.py --chip esp32 image_repair ota_0_patched.bin
-   ```
-
-9. **Write patched OTA image:**
-
-   ```bash
-   otatool.py write_ota_partition --port [SERIAL_PORT] --slot 0 --input ota_0_patched.bin
-   ```
-
-10. **Activate the new OTA partition:**
-
-    ```bash
-    otatool.py --port [SERIAL_PORT] switch_ota_partition --slot 0
-    ```
-
----
-
-## Configuration in Home Assistant
-
-Once your EB-Connect module connects to your MQTT broker, copy the files to the custom_components folder in Home Assistant config. Then restart Home Assistant and add this integration
-
----
-
-## Attribution
-
-This project includes portions of code originally derived from
-[home\_assistant\_ebeco](https://github.com/joggs/home_assistant_ebeco) by [joggs],
-used under the terms of the MIT License.
-
-The code has been modified to suit the needs of this custom MQTT-based integration.
-
+MIT, see [LICENSE](LICENSE).

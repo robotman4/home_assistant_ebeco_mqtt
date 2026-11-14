@@ -1,0 +1,13 @@
+# Firmware dumps hold the card's device key and WiFi password. Never commit them.
+backups/
+work/
+certs/
+*.bin
+*.csv
+*.key
+*.pem
+*.crt
+passwd
+.venv/
+__pycache__/
+.DS_Store
