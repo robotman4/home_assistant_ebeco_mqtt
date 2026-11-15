@@ -214,6 +214,7 @@ Last resort: write the whole backup (`python scripts/flash_write.py 0x0 backups/
 | `read-flash` aborts ("No more data", "Invalid head of packet") | flaky link; use `scripts/dump.py` |
 | "Flash read error 0109" above 2 MB | ROM default flash size; the scripts set 4 MB |
 | Card on WiFi, nothing in the broker log | NTP blocked (step 11.3), DNS, or TCP 8883 blocked |
+| Card answers ping but makes no attempt on 8883 | router policy for the IoT segment (e.g. Keenetic connection policy) blocks DNS/NTP/8883; a packet capture on the router shows which |
 | `mosquitto_passwd -c`: "File exists" | newer Mosquitto: drop `-c` when the file exists |
 | Mosquitto: "Unable to open pwfile" | ownership; run the `chown` line from step 10 |
 | `wrong version number` in the broker log | something spoke plain TCP to 8883 (e.g. a telnet test) |
