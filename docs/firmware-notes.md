@@ -54,9 +54,49 @@ Safe read-only requests (verified, the card answers on `messages/events`):
 **Never send** (they reset, restart, reflash or rewrite the card or the heater):
 `hostFactoryReset`, `hostRestart`, `espRestart`, `azureConnectionString`, `hostOtaFw`, `ownOtaFw`.
 
+### Example status message (redacted)
+
+Pushed by the card on `devices/<DeviceId>/messages/events/...` (about 1.7 KB, marked `"heartbeat": true`,
+so it is also sent periodically; interval more than 9 minutes, not measured yet). `userSettings` comes in
+separate messages. Temperatures are tenths of a °C.
+
+```json
+{
+  "regulatorStatus": {
+    "regulatorState": {
+      "errorFlags": 16384, "tSet": 220, "tLimiting": 0, "regulatorOutput": 65535, "timeToTarget": 0,
+      "regulatingSensor": 1, "limitingSensor": 1, "relayOn": false, "inErrorState": false,
+      "limitedByLimit": false, "relayOverTemp": false, "inPowerOff": true, "remoteInput": false
+    },
+    "sensorReadings": [
+      {"index": 0, "errorCode": 0, "tRaw": 151, "tFactory": 151, "tDynamic": 99,  "tUser": 99},
+      {"index": 1, "errorCode": 0, "tRaw": 136, "tFactory": 129, "tDynamic": 129, "tUser": 129},
+      {"index": 2, "errorCode": 0, "tRaw": 185, "tFactory": 185, "tDynamic": 185, "tUser": 185}
+    ],
+    "todaysOnMinutes": 183,
+    "adaptive": {"history": [{"t": 0, "ro": 0, "age": 0}], "tStart": 682, "maxD": 204, "tMin": 720,
+                 "tRange": 70, "tRangeN": 1, "tStartN": 2, "maxDN": 2, "tMinN": 1},
+    "program": {"currT": 0, "nextT": 0, "nextDay": 0, "nextHour": 0, "nextMinute": 0,
+                "adaptive": 0, "timer": 0, "program": 0, "mode": 0}
+  },
+  "device": {
+    "model": "ebeco-esp", "version": "1.15", "serial": "AA:BB:CC:DD:EE:FF",
+    "host": {"model": "EB500", "version": "2.28", "batch": "2404", "serial": "", "bootloader": "1.1"},
+    "ip": "203.0.113.10", "ssid": "my-iot", "rssi": -50, "idle": 84
+  },
+  "heartbeat": true
+}
+```
+
+- `tSet` 220 = set point 22.0 °C. `inPowerOff` true = switched off from HA, `relayOn` = heating right now.
+- The HA integration shows `sensorReadings[1].tUser` as the current temperature; here index 1 is also the
+  `regulatingSensor`. `tUser` is the calibrated value shown on the thermostat.
+- `device.ip` is the **public** IP, fetched from `tools.ebecoconnect.com` when the card has internet.
+- `errorFlags` 16384 (bit 14) with `inErrorState` false: meaning unknown, seen during normal operation.
+
 There is no "get status" request. The card pushes `regulatorStatus` / `userSettings` when the thermostat
-reports, which the HA entity needs before it becomes available. Not yet observed here (the heater was in
-its startup/drying mode).
+reports, which the HA entity needs before it becomes available. During the heater's startup/drying mode
+nothing was sent.
 
 Other keys in the firmware: `energyDayData`, `energyWeekData`, `energyMonthData`, `adaptiveState`,
 `crashReport`, `factorySettings`, `regulatorState`, `sensorReadings`, `relayOn`, `timeToTarget`,

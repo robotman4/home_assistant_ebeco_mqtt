@@ -19,7 +19,7 @@ through HACS / the marketplace) do the rest.
 | Backup, patching, writing the card | works (card fw `ebeco-esp` 1.15, EB500 host 2.28) |
 | Card connects to Mosquitto over TLS | works |
 | Commands to the card / replies | works (`azureStatReq`, `wdStatReq`) |
-| Thermostat status (`regulatorStatus`) into the HA entity | not verified yet: the heater was still in startup mode |
+| Thermostat status in HA, on/off and set point from HA | works |
 
 ## Contents
 
