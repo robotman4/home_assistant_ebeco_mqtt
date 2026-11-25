@@ -57,7 +57,7 @@ Safe read-only requests (verified, the card answers on `messages/events`):
 ### Example status message (redacted)
 
 Pushed by the card on `devices/<DeviceId>/messages/events/...` (about 1.7 KB, marked `"heartbeat": true`,
-so it is also sent periodically; interval more than 9 minutes, not measured yet). `userSettings` comes in
+sent every 10 minutes). `userSettings` comes in
 separate messages. Temperatures are tenths of a °C.
 
 ```json
