@@ -55,7 +55,7 @@ class EbecoMqttClimate(ClimateEntity):
     @property
     def available(self) -> bool:
         """Entity is available once we have seen at least one payload."""
-        return "regulatorStatus" in self._data and "userSettings" in self._data
+        return "regulatorStatus" in self._data
 
     @property
     def supported_features(self):
@@ -72,9 +72,13 @@ class EbecoMqttClimate(ClimateEntity):
     @property
     def hvac_mode(self):
         """Return hvac operation ie. heat, cool mode."""
-        if self._data["userSettings"]["powerOn"]:
-             return HVACMode.HEAT
-        return HVACMode.OFF
+        # userSettings is only sent when a setting changes, so after a restart
+        # fall back to the regulator state that comes with every heartbeat.
+        if "userSettings" in self._data:
+            power_on = self._data["userSettings"]["powerOn"]
+        else:
+            power_on = not self._data["regulatorStatus"]["regulatorState"]["inPowerOff"]
+        return HVACMode.HEAT if power_on else HVACMode.OFF
 
     @property
     def hvac_action(self):
@@ -108,7 +112,9 @@ class EbecoMqttClimate(ClimateEntity):
     @property
     def target_temperature(self):
         """Return the temperature we try to reach."""
-        return self._data["userSettings"]["manualControlTemp"]/10
+        if "userSettings" in self._data:
+            return self._data["userSettings"]["manualControlTemp"]/10
+        return self._data["regulatorStatus"]["regulatorState"]["tSet"]/10
 
     @property
     def target_temperature_step(self):
