@@ -91,7 +91,7 @@ class EbecoMqttClimate(ClimateEntity):
             return HVACAction.OFF
     
     @property
-    def temperature_unit(self):
+    def native_temperature_unit(self):
         """Return the unit of measurement which this device uses."""
         return UnitOfTemperature.CELSIUS
     
@@ -106,11 +106,11 @@ class EbecoMqttClimate(ClimateEntity):
         return 35
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         return self._data["regulatorStatus"]["sensorReadings"][1]["tUser"]/10 # Todo use real temp
     
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         """Return the temperature we try to reach."""
         if "userSettings" in self._data:
             return self._data["userSettings"]["manualControlTemp"]/10
