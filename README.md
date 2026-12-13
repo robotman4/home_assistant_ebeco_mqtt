@@ -34,7 +34,7 @@ through HACS / the marketplace) do the rest.
 
 ## Install the integration (HACS / marketplace)
 
-Custom repository: this repo's URL, type **Integration**, then add **Ebeco MQTT** with the card's
+Custom repository: `https://github.com/robotman4/home_assistant_ebeco_mqtt`, type **Integration**, then add **Ebeco MQTT** with the card's
 DeviceId as serial (format `AA-BB-CC-DD-EE-FF`). Needs the MQTT integration set up first.
 
 ## Credits
@@ -47,7 +47,7 @@ DeviceId as serial (format `AA-BB-CC-DD-EE-FF`). Needs the MQTT integration set 
   `userSettings` arrives), and `native_*` temperature properties for current Home Assistant climate
   entities. `hacs.json` was added. Upstream's license is in `custom_components/ebeco_mqtt/LICENSE`.
 - The scripts here are a rewrite for a flaky serial link and an all-Python flow (no esptool fork, no
-  esp32knife); `patch_fw.py` does the same job as upstream's `patch_cert_bundle.py` + image repair.
+  esp32knife); `patch_fw.py` does the same job as upstream's `patch_cert_bundle.py` (kept in this repo) + image repair.
 
 ## Disclaimer
 

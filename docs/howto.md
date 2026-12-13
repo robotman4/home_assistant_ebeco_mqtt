@@ -27,7 +27,7 @@ CP2102 plugged in, multimeter on DC volts:
 ## 3. Tools
 
 ```bash
-git clone <this repo> && cd <this repo>
+git clone https://github.com/robotman4/home_assistant_ebeco_mqtt.git && cd home_assistant_ebeco_mqtt
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ls /dev/cu.*                       # macOS; Linux: /dev/ttyUSB*
@@ -179,7 +179,7 @@ AA-BB-CC-DD-EE-FF 1 devices/+/messages/devicebound/#
 
 1. **Settings > Devices & services > Add integration > MQTT**: broker `mosquitto`, port `1883`,
    user `homeassistant` and its password.
-2. Marketplace (HACS) > custom repositories > this repo's URL, type **Integration** > download
+2. Marketplace (HACS) > custom repositories > `https://github.com/robotman4/home_assistant_ebeco_mqtt`, type **Integration** > download
    **Ebeco MQTT** > restart HA.
 3. **Add integration > Ebeco MQTT**, serial `AA-BB-CC-DD-EE-FF`.
 

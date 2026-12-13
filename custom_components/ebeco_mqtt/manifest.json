@@ -1,10 +1,15 @@
 {
-    "domain": "ebeco_mqtt",
-    "name": "Ebeco MQTT",
-    "version": "0.1.1",
-    "documentation": "https://github.com/lucasdrufva/home_assistant_ebeco_mqtt",
-    "codeowners": ["@lucasdrufva"],
-    "requirements": [],
-    "config_flow": true,
-    "dependencies": ["mqtt"]
-  }
+  "domain": "ebeco_mqtt",
+  "name": "Ebeco MQTT",
+  "version": "0.1.1",
+  "documentation": "https://github.com/robotman4/home_assistant_ebeco_mqtt",
+  "codeowners": [
+    "@robotman4"
+  ],
+  "requirements": [],
+  "config_flow": true,
+  "dependencies": [
+    "mqtt"
+  ],
+  "issue_tracker": "https://github.com/robotman4/home_assistant_ebeco_mqtt/issues"
+}
