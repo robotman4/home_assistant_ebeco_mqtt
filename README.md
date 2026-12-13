@@ -41,9 +41,11 @@ DeviceId as serial (format `AA-BB-CC-DD-EE-FF`). Needs the MQTT integration set 
 
 - [lucasdrufva/home_assistant_ebeco_mqtt](https://github.com/lucasdrufva/home_assistant_ebeco_mqtt)
   (MIT, © 2025 Lucas Drufva): the original method (connection string + certificate bundle patch) and the
-  Home Assistant integration. `custom_components/ebeco_mqtt/` is copied **unchanged** from upstream commit
-  `78bc6c0` (2025-06-13); only `hacs.json` was added here. Its license is in
-  `custom_components/ebeco_mqtt/LICENSE`.
+  Home Assistant integration. `custom_components/ebeco_mqtt/` is based on upstream commit `78bc6c0`
+  (2025-06-13), imported unchanged, with these changes on top (see git log):
+  available on the status heartbeat alone (on/off and set point fall back to `inPowerOff` / `tSet` until
+  `userSettings` arrives), and `native_*` temperature properties for current Home Assistant climate
+  entities. `hacs.json` was added. Upstream's license is in `custom_components/ebeco_mqtt/LICENSE`.
 - The scripts here are a rewrite for a flaky serial link and an all-Python flow (no esptool fork, no
   esp32knife); `patch_fw.py` does the same job as upstream's `patch_cert_bundle.py` + image repair.
 

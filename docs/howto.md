@@ -183,7 +183,7 @@ AA-BB-CC-DD-EE-FF 1 devices/+/messages/devicebound/#
    **Ebeco MQTT** > restart HA.
 3. **Add integration > Ebeco MQTT**, serial `AA-BB-CC-DD-EE-FF`.
 
-The climate entity is unavailable until the card sends its first `regulatorStatus` + `userSettings`.
+The climate entity becomes available with the card's first status heartbeat (every 10 minutes).
 
 ## 14. Check it end to end
 
