@@ -41,9 +41,10 @@ and appended SHA-256. Only the cert block and the last 33 bytes of the image cha
   certificate validity depend on it). No time, no MQTT.
 - Calls `https://tools.ebecoconnect.com/api/GetIpAddress` (Ebeco's API on Azure, TCP 443) about every
   12 minutes, from its WiFi manager (`app_wifi_manager.c`). One HTTP/1.1 GET, the answer is the public IP
-  as `text/plain` (e.g. `203.0.113.10`), reported as `device.ip`. If it hangs (internet blocked by
-  dropping packets) the card can stop sending MQTT keepalives and gets disconnected (`exceeded timeout`);
-  serving it locally fixes that, see howto step 11b. TLS works because the original roots are kept.
+  as `text/plain` (e.g. `203.0.113.10`), reported as `device.ip`. Without internet it fails; whether
+  that alone disconnects the card is unproven (the one `exceeded timeout` seen coincided with broken
+  DNS). It can be served locally, see howto step 11b. TLS works because the original roots are kept.
+- Resolves names again at reconnect (every ~95 min, SAS token renewal); without DNS it stays offline.
 - Re-syncs NTP periodically too, not only at boot.
 
 ## Commands (publish JSON to `devices/<DeviceId>/messages/devicebound/data`)

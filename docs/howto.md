@@ -156,7 +156,10 @@ openssl s_client -connect mqtt.example.com:8883 -verify_hostname mqtt.example.co
 ## 11. Network for the card
 
 The card's WiFi (an isolated IoT network is fine) must allow:
-1. **DNS**: `mqtt.example.com` resolves to `192.168.1.10` from the IoT network's DNS server.
+1. **DNS**: `mqtt.example.com` resolves to `192.168.1.10` from the IoT network's DNS server. The card
+   asks the router (its DHCP DNS, e.g. `192.168.20.1`) on UDP 53. If the IoT firewall filters traffic to
+   the router itself, allow that explicitly: a card without DNS keeps running on cached answers, then
+   fails to reconnect at its next token renewal (~95 min) and stays offline.
 2. **TCP 8883** from the IoT network to `192.168.1.10`.
 3. **NTP**: the card syncs `pool.ntp.org` before it connects. Without internet access, override
    `pool.ntp.org` in the router's DNS to a local NTP server (most routers run one, e.g. `192.168.20.1`),
@@ -169,9 +172,10 @@ Harmless: the ACL uses the client id.
 
 Besides NTP and MQTT, the card calls `https://tools.ebecoconnect.com/api/GetIpAddress` (TCP 443) about
 **every 12 minutes**. It is a check in the card's WiFi manager; the answer (your public IP as plain text)
-ends up in `device.ip` in the status messages. With internet blocked by a firewall that silently drops
-packets, the check hangs, and the card was seen going silent until the broker dropped it
-(`exceeded timeout` in the broker log), then reconnecting.
+ends up in `device.ip` in the status messages. With internet blocked the check fails; one
+`exceeded timeout` was seen after blocking it, but DNS was broken at the same time (see 11.1), so it is
+not proven that a failing `GetIpAddress` alone disconnects the card. Answering it locally keeps the card
+doing exactly what it does online, and fills `device.ip`.
 
 Fix: answer it locally. The card trusts your broker cert, which is a CA, so a cert for
 `tools.ebecoconnect.com` signed by it is accepted.
@@ -191,7 +195,7 @@ Fix: answer it locally. The card trusts your broker cert, which is a CA, so a ce
 3. Traefik: enable the file provider (`--providers.file.directory=/certs/dynamic`, on a mounted folder)
    and put `ebeco-ip/traefik-dynamic/ebeco-tools.yml` plus `tools.crt` / `tools.key` in it. Restart Traefik.
 4. DNS: `tools.ebecoconnect.com` -> `192.168.1.10` (the Traefik host) for the card's DNS.
-5. Firewall: allow the IoT network to `192.168.1.10` TCP **443**, keep DNS, UDP 123 and TCP 8883, block
+5. Firewall: allow the IoT network to `192.168.1.10` TCP **443**, keep DNS (UDP 53), UDP 123 and TCP 8883, block
    everything else.
 
 Test from your computer, like the card (TLS 1.2, only your CA trusted):
@@ -255,4 +259,5 @@ Last resort: write the whole backup (`python scripts/flash_write.py 0x0 backups/
 | `mosquitto_passwd -c`: "File exists" | newer Mosquitto: drop `-c` when the file exists |
 | Mosquitto: "Unable to open pwfile" | ownership; run the `chown` line from step 10 |
 | `wrong version number` in the broker log | something spoke plain TCP to 8883 (e.g. a telnet test) |
-| `exceeded timeout` in the broker log after blocking internet | the card's `GetIpAddress` check hangs on dropped TCP 443; serve it locally (step 11b) |
+| Card stops reconnecting a while after blocking internet (ping still works) | DNS to the router was only allowed by the internet rule; allow UDP 53 to the router (step 11.1) |
+| `exceeded timeout` in the broker log after blocking internet | check DNS first (step 11.1); the `GetIpAddress` check (TCP 443) also fails without internet, serve it locally (step 11b) |
