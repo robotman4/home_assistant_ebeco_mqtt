@@ -165,6 +165,44 @@ The card's WiFi (an isolated IoT network is fine) must allow:
 If the router NATs between networks, the card shows up in the broker log with the router's address.
 Harmless: the ACL uses the client id.
 
+### 11b. Optional: no internet at all (local `GetIpAddress`)
+
+Besides NTP and MQTT, the card calls `https://tools.ebecoconnect.com/api/GetIpAddress` (TCP 443) about
+**every 12 minutes**. It is a check in the card's WiFi manager; the answer (your public IP as plain text)
+ends up in `device.ip` in the status messages. With internet blocked by a firewall that silently drops
+packets, the check hangs, and the card was seen going silent until the broker dropped it
+(`exceeded timeout` in the broker log), then reconnecting.
+
+Fix: answer it locally. The card trusts your broker cert, which is a CA, so a cert for
+`tools.ebecoconnect.com` signed by it is accepted.
+
+1. Cert, signed by the broker CA from step 6:
+   ```bash
+   H=tools.ebecoconnect.com
+   openssl ecparam -name prime256v1 -genkey -noout -out certs/tools.key && chmod 600 certs/tools.key
+   openssl req -new -key certs/tools.key -subj "/CN=$H" -out tools.csr
+   printf 'subjectAltName=DNS:%s\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n' $H > ext.cnf
+   openssl x509 -req -in tools.csr -CA certs/mqtt.crt -CAkey certs/mqtt.key -CAcreateserial -days 36500 -sha256 -extfile ext.cnf -out certs/tools.crt
+   rm tools.csr ext.cnf; openssl verify -CAfile certs/mqtt.crt -verify_hostname $H certs/tools.crt
+   ```
+2. A static answer: [`ebeco-ip/`](../ebeco-ip) serves `127.0.0.1` with busybox `httpd` (about 1 MB RAM)
+   behind Traefik, which terminates TLS. Copy `ebeco-ip/www` to `./volumes/ebeco-ip/www` next to your
+   compose file and add `ebeco-ip/compose.snippet.yml` under `services:`.
+3. Traefik: enable the file provider (`--providers.file.directory=/certs/dynamic`, on a mounted folder)
+   and put `ebeco-ip/traefik-dynamic/ebeco-tools.yml` plus `tools.crt` / `tools.key` in it. Restart Traefik.
+4. DNS: `tools.ebecoconnect.com` -> `192.168.1.10` (the Traefik host) on the DNS server the card uses
+   (e.g. a primary zone named exactly `tools.ebecoconnect.com` with an A record at the apex).
+5. Firewall: allow the IoT network to `192.168.1.10` TCP **443**, keep DNS, UDP 123 and TCP 8883, block
+   everything else.
+
+Test from your computer, like the card (TLS 1.2, only your CA trusted):
+```bash
+curl --http1.1 --tlsv1.2 --tls-max 1.2 --cacert certs/mqtt.crt https://tools.ebecoconnect.com/api/GetIpAddress
+# 127.0.0.1
+```
+The Traefik access log then shows the card's request every 12 minutes, and status messages carry
+`"ip": "127.0.0.1"`. Without Traefik, any TLS-capable web server with that cert works the same way.
+
 ## 12. Install the card
 
 Power off the thermostat circuit, insert the card, power on. Broker log:
@@ -218,3 +256,4 @@ Last resort: write the whole backup (`python scripts/flash_write.py 0x0 backups/
 | `mosquitto_passwd -c`: "File exists" | newer Mosquitto: drop `-c` when the file exists |
 | Mosquitto: "Unable to open pwfile" | ownership; run the `chown` line from step 10 |
 | `wrong version number` in the broker log | something spoke plain TCP to 8883 (e.g. a telnet test) |
+| `exceeded timeout` in the broker log after blocking internet | the card's `GetIpAddress` check hangs on dropped TCP 443; serve it locally (step 11b) |

@@ -1,0 +1,6 @@
+# Cert for the local stand-in of tools.ebecoconnect.com (signed by our broker CA, which the card trusts).
+# Traefik picks it by SNI for the ebeco-ip router.
+tls:
+  certificates:
+    - certFile: /certs/dynamic/tools.crt
+      keyFile: /certs/dynamic/tools.key

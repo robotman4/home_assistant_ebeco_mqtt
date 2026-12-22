@@ -39,7 +39,12 @@ and appended SHA-256. Only the cert block and the last 33 bytes of the image cha
 - Publishes JSON to `devices/<DeviceId>/messages/events/...`.
 - Needs the correct time first: syncs SNTP from **`pool.ntp.org`** before connecting (SAS token and
   certificate validity depend on it). No time, no MQTT.
-- Also contains `https://tools.ebecoconnect.com/api/GetIpAddress`; blocking it caused no problems.
+- Calls `https://tools.ebecoconnect.com/api/GetIpAddress` (Ebeco's API on Azure, TCP 443) about every
+  12 minutes, from its WiFi manager (`app_wifi_manager.c`). One HTTP/1.1 GET, the answer is the public IP
+  as `text/plain` (e.g. `203.0.113.10`), reported as `device.ip`. If it hangs (internet blocked by
+  dropping packets) the card can stop sending MQTT keepalives and gets disconnected (`exceeded timeout`);
+  serving it locally fixes that, see howto step 11b. TLS works because the original roots are kept.
+- Re-syncs NTP periodically too, not only at boot.
 
 ## Commands (publish JSON to `devices/<DeviceId>/messages/devicebound/data`)
 
@@ -91,7 +96,7 @@ separate messages. Temperatures are tenths of a °C.
 - `tSet` 220 = set point 22.0 °C. `inPowerOff` true = switched off from HA, `relayOn` = heating right now.
 - The HA integration shows `sensorReadings[1].tUser` as the current temperature; here index 1 is also the
   `regulatingSensor`. `tUser` is the calibrated value shown on the thermostat.
-- `device.ip` is the **public** IP, fetched from `tools.ebecoconnect.com` when the card has internet.
+- `device.ip` is the **public** IP, fetched from `tools.ebecoconnect.com` (or `127.0.0.1` with the local stand-in).
 - `errorFlags` 16384 (bit 14) with `inErrorState` false: meaning unknown, seen during normal operation.
 
 There is no "get status" request. The card pushes `regulatorStatus` / `userSettings` when the thermostat

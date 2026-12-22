@@ -30,6 +30,7 @@ through HACS / the marketplace) do the rest.
 | [docs/firmware-notes.md](docs/firmware-notes.md) | flash layout, MQTT topics, commands (and the ones never to send) |
 | `scripts/` | read-only dump, image/NVS/otadata patchers, writer (with MD5 verification) |
 | `mosquitto/` | broker config, ACL, compose snippet |
+| `ebeco-ip/` | optional local stand-in for `tools.ebecoconnect.com` (card fully offline, howto step 11b) |
 | `custom_components/ebeco_mqtt/` + `hacs.json` | the Home Assistant integration (HACS installable) |
 
 ## Install the integration (HACS / marketplace)
