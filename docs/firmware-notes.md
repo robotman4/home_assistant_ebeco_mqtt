@@ -46,6 +46,10 @@ and appended SHA-256. Only the cert block and the last 33 bytes of the image cha
   DNS). It can be served locally, see howto step 11b. TLS works because the original roots are kept.
 - Resolves names again at reconnect (every ~95 min, SAS token renewal); without DNS it stays offline.
 - Re-syncs NTP periodically too, not only at boot.
+- **Year 2038:** the app is built on ESP-IDF v4.4.5 (32-bit `time_t`; 64-bit came in IDF 5.0). After
+  2038-01-19 03:14:07 UTC the clock from NTP likely wraps to 1901, every certificate looks "not yet
+  valid" and the card stops connecting. Workarounds: serve an older date from a local NTP server (any
+  time inside the broker cert's validity works), or replace the firmware. Untested; revisit in 2037.
 
 ## Commands (publish JSON to `devices/<DeviceId>/messages/devicebound/data`)
 
